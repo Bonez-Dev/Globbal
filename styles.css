@@ -4104,7 +4104,7 @@ body.dictionary-page .landing-shell .splash-vignette {
 }
 
 body.profile-page {
-  --profile-tray-stack-gap: 1.02rem;
+  --profile-tray-stack-gap: 1.22rem;
 }
 
 body.profile-page .landing-shell .splash-parchment,
@@ -5182,6 +5182,33 @@ a.landing-card:hover {
   height: 2.35rem;
   min-height: 2.35rem;
   margin: -0.12rem -0.08rem 0 0;
+}
+
+/* Oak landing-body button grain/gloss pseudo-layers sit above tile SVG ink — keep speaker visible */
+.landing-body button.landing-music-toggle.score-sound-btn {
+  padding: 0;
+  font-size: inherit;
+  line-height: 1;
+  color: var(--tile-text);
+  text-shadow: none;
+  isolation: auto;
+}
+
+.landing-body button.landing-music-toggle.score-sound-btn::before,
+.landing-body button.landing-music-toggle.score-sound-btn::after {
+  display: none;
+}
+
+.landing-body button.landing-music-toggle.score-sound-btn svg {
+  display: block;
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+
+.landing-body button.landing-music-toggle.score-sound-btn .sound-speaker {
+  fill: currentColor;
+  stroke: none;
 }
 
 .landing-profile-card #profileError:empty {

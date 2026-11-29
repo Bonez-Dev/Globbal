@@ -186,7 +186,7 @@
     button.setAttribute("aria-pressed", "false");
     button.innerHTML =
       '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-      '<path class="sound-speaker" d="M4 9v6h4l5 4V5L8 9H4z" />' +
+      '<path class="sound-speaker" fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z" />' +
       '<path class="sound-wave" d="M16 8.2a5 5 0 0 1 0 7.6M18.7 5.5a8.8 8.8 0 0 1 0 13" />' +
       '<path class="sound-muted-slash" d="M16 9l5 6M21 9l-5 6" />' +
       "</svg>";
