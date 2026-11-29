@@ -3039,6 +3039,42 @@ body.dictionary-page .dictionary-inner {
   padding: 0 14px 14px;
 }
 
+.landing-body .dictionary-dialog[open] {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  transform: none;
+  border: none;
+  border-radius: 0;
+  z-index: 200;
+}
+
+.landing-body .dictionary-dialog[open]::backdrop {
+  background: rgba(42, 26, 15, 0.45);
+}
+
+.landing-body .dictionary-dialog[open] .dictionary-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  padding: 0 14px 14px;
+  box-sizing: border-box;
+}
+
+.landing-body .dictionary-dialog[open] .dictionary-table-wrap.rack-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
 .dictionary-inner {
   display: flex;
   flex-direction: column;
