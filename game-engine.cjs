@@ -26,13 +26,13 @@ const LETTER_VALUES = {
   N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1, U: 1, V: 4, W: 4, X: 8, Y: 4, Z: 10, "?": 0
 };
 
-// Classic Scrabble letter counts plus 2 extra blanks in base; scaled to PACK_SIZE at runtime (6 blanks in pack).
+// Classic Scrabble letter counts plus 2 extra blanks in base; scaled to PACK_SIZE at runtime (5 blanks in pack).
 const TILE_DISTRIBUTION_BASE = {
   A: 9, B: 2, C: 2, D: 4, E: 12, F: 2, G: 3, H: 2, I: 9, J: 1, K: 1, L: 4, M: 2,
   N: 6, O: 8, P: 2, Q: 1, R: 6, S: 4, T: 6, U: 4, V: 2, W: 2, X: 1, Y: 2, Z: 1, "?": 4
 };
 
-const PACK_SIZE = 148;
+const PACK_SIZE = 132;
 
 const BASE_PREMIUM_SQUARES = {
   "A,1": "3xWS",
