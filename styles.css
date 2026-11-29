@@ -4082,7 +4082,7 @@ body.dictionary-page .landing-shell .splash-vignette {
 }
 
 body.profile-page {
-  --profile-tray-stack-gap: 0.85rem;
+  --profile-tray-stack-gap: 1.02rem;
 }
 
 body.profile-page .landing-shell .splash-parchment,
