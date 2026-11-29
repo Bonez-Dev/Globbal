@@ -2687,6 +2687,28 @@ body.wiki-reveal-open .play-layout {
 .landing-music-toggle svg {
   width: 1.15rem;
   height: 1.15rem;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.landing-music-toggle .sound-wave,
+.landing-music-toggle .sound-muted-slash {
+  fill: none;
+}
+
+.landing-music-toggle .sound-muted-slash {
+  display: none;
+}
+
+.landing-music-toggle.is-muted .sound-wave {
+  display: none;
+}
+
+.landing-music-toggle.is-muted .sound-muted-slash {
+  display: block;
 }
 
 .landing-music-toggle.is-muted {
