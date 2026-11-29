@@ -4081,9 +4081,59 @@ body.dictionary-page .landing-shell .splash-vignette {
   display: none;
 }
 
+body.profile-page {
+  --profile-tray-stack-gap: 0.85rem;
+}
+
 body.profile-page .landing-shell .splash-parchment,
 body.profile-page .landing-shell .splash-vignette {
   display: none;
+}
+
+.profile-page .landing-shell {
+  position: relative;
+  overflow: hidden;
+  row-gap: var(--profile-tray-stack-gap);
+}
+
+.profile-page .landing-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 95% 82% at 50% 36%, rgba(210, 160, 80, 0.22), transparent 58%),
+    #000;
+}
+
+.profile-page .landing-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 42% at 50% 18%, rgba(255, 240, 200, 0.28), transparent 68%),
+    radial-gradient(ellipse 92% 88% at 50% 50%, transparent 58%, rgba(54, 34, 12, 0.2) 100%);
+}
+
+.profile-page .landing-header {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 0.65rem + var(--landing-y-nudge, 0rem));
+  padding-bottom: 0;
+}
+
+.profile-page .landing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--profile-tray-stack-gap);
+  padding-top: 0;
+}
+
+.profile-page .landing-grid {
+  gap: var(--profile-tray-stack-gap);
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .profile-page .landing-brand-tray,
