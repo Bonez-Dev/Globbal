@@ -4086,6 +4086,12 @@ body.profile-page .landing-shell .splash-vignette {
   display: none;
 }
 
+.profile-page .landing-brand-tray,
+.profile-page .landing-header .landing-brand-tray.rack-panel {
+  width: 100%;
+  max-width: 100%;
+}
+
 .profile-page .landing-brand-tray .logo-wordmark {
   max-height: 2.6rem;
   max-width: 100%;
@@ -4094,7 +4100,8 @@ body.profile-page .landing-shell .splash-vignette {
 
 .profile-page .landing-header .logo-wordmark-wrap {
   padding-top: 0.28rem;
-  width: min(320px, calc(100vw - 3.5rem));
+  width: 100%;
+  max-width: 100%;
 }
 
 .landing {
