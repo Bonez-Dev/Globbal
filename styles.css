@@ -4081,6 +4081,22 @@ body.dictionary-page .landing-shell .splash-vignette {
   display: none;
 }
 
+body.profile-page .landing-shell .splash-parchment,
+body.profile-page .landing-shell .splash-vignette {
+  display: none;
+}
+
+.profile-page .landing-brand-tray .logo-wordmark {
+  max-height: 2.6rem;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.profile-page .landing-header .logo-wordmark-wrap {
+  padding-top: 0.28rem;
+  width: min(320px, calc(100vw - 3.5rem));
+}
+
 .landing {
   flex: 1;
   min-height: 0;
