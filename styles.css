@@ -4090,16 +4090,20 @@ body.profile-page .landing-shell .splash-vignette {
 .profile-page .landing-header .landing-brand-tray.rack-panel {
   width: 100%;
   max-width: 100%;
+  padding:
+    calc(1.2 * (0.28rem + var(--landing-frame-rail, 7px)))
+    calc(0.5rem + var(--landing-frame-rail, 7px))
+    calc(1.2 * (0.24rem + var(--landing-frame-rail, 7px)));
 }
 
 .profile-page .landing-brand-tray .logo-wordmark {
-  max-height: 2.6rem;
+  max-height: 3.12rem;
   max-width: 100%;
   object-fit: contain;
 }
 
 .profile-page .landing-header .logo-wordmark-wrap {
-  padding-top: 0.28rem;
+  padding-top: calc(0.28rem * 1.2);
   width: 100%;
   max-width: 100%;
 }
