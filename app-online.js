@@ -7,10 +7,6 @@ const pendingTurnScoreEl = document.getElementById("pendingTurnScore");
 const playableWordsCountEl = document.getElementById("playableWordsCount");
 const player1ScoreEl = document.getElementById("player1Score");
 const player2ScoreEl = document.getElementById("player2Score");
-const roomDisplayEl = document.getElementById("roomDisplay");
-const connStatusEl = document.getElementById("connStatus");
-const lobbyHintEl = document.getElementById("lobbyHint");
-
 const gameChatRootEl = document.getElementById("gameChatRoot");
 const gameChatBubbleBtn = document.getElementById("gameChatBubbleBtn");
 const gameChatPanelEl = document.getElementById("gameChatPanel");
@@ -28,7 +24,6 @@ const submitTurnBtn = document.getElementById("submitTurnBtn");
 const recallTilesBtn = document.getElementById("recallTilesBtn");
 const passTurnBtn = document.getElementById("passTurnBtn");
 const shuffleRackBtn = document.getElementById("shuffleRackBtn");
-const lobbyPanelEl = document.getElementById("lobbyPanel");
 
 const wsUrl = `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws`;
 const RACK_SIZE = 16;
@@ -139,7 +134,10 @@ function revertOptimisticState() {
 }
 
 function setConnStatus(text) {
-  connStatusEl.textContent = text || "";
+  if (!turnInfoEl || !text || text === "Connected") {
+    return;
+  }
+  turnInfoEl.textContent = text;
 }
 
 function sendAction(payload) {
@@ -560,9 +558,6 @@ function tryEnterPendingGame() {
 function enterGame(gameId) {
   if (!window.GlobbleAccounts?.getToken?.()) {
     messageEl.textContent = "Sign in from the main menu first.";
-    if (lobbyHintEl) {
-      lobbyHintEl.textContent = "Open the main menu, sign in, then challenge a player or open Games.";
-    }
     return;
   }
   pendingEnterGameId = gameId;
@@ -640,12 +635,6 @@ function onWsMessage(ev) {
         playerIndex: msg.playerIndex,
         usernames: msg.usernames || []
       });
-      const names = msg.usernames || [];
-      roomDisplayEl.textContent =
-        names.length === 2 ? `${names[0]} vs ${names[1]}` : `Match ${msg.gameId.slice(-6)}`;
-      if (lobbyPanelEl) {
-        lobbyPanelEl.hidden = true;
-      }
       setGameChatVisible(true);
     }
   } else if (msg.type === "chatStatus") {
@@ -772,14 +761,7 @@ function setControlsDisabled(disabled) {
   }
 }
 
-function setLobbyPanelVisible(visible) {
-  if (lobbyPanelEl) {
-    lobbyPanelEl.hidden = !visible;
-  }
-}
-
 function renderLobby() {
-  setLobbyPanelVisible(true);
   boardEl.innerHTML = "";
   boardEl.style.display = "flex";
   boardEl.style.alignItems = "center";
@@ -800,9 +782,6 @@ function renderLobby() {
   turnInfoEl.textContent = "Lobby";
   messageEl.textContent = "";
   renderBagCount();
-  if (gameState.roomCode) {
-    roomDisplayEl.textContent = `Room: ${gameState.roomCode}`;
-  }
   setControlsDisabled(true);
 }
 
@@ -1441,9 +1420,7 @@ function renderAll() {
     return;
   }
 
-  setLobbyPanelVisible(false);
   setGameChatVisible(true);
-  roomDisplayEl.textContent = "";
   renderBoard();
   renderBagCount();
   renderPendingTurnScore();

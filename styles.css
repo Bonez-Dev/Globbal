@@ -815,16 +815,6 @@ html:has(.gameplay-body) {
   font-size: 0.84rem;
 }
 
-.lobby-panel {
-  flex-shrink: 0;
-  width: 100%;
-  min-width: 0;
-}
-
-.lobby-panel[hidden] {
-  display: none !important;
-}
-
 .play-column {
   display: flex;
   flex-direction: column;

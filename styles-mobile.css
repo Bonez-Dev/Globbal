@@ -224,14 +224,6 @@
   font-size: 0.75rem;
 }
 
-.lobby-panel .online-bar {
-  margin-bottom: 0.35rem;
-}
-
-.lobby-panel .active-games-panel {
-  margin-bottom: 0.35rem;
-}
-
 .game-stats-tray {
   flex-shrink: 0;
   width: 100%;
@@ -524,21 +516,6 @@ body.dictionary-page .dictionary-topbar {
   flex: 1;
 }
 
-/* Online lobby (game-online.html) */
-.online-bar {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.online-bar input[type="text"] {
-  width: 100%;
-  font-size: 16px;
-}
-
-.local-link {
-  margin-left: 0;
-}
-
 /* Short landscape phones */
 @media (orientation: landscape) and (max-height: 500px) {
   :root {
@@ -698,7 +675,6 @@ html.globble-wide-touch .play-layout > .play-focus {
 
 html.globble-wide-touch .play-layout > .play-brand,
 html.globble-wide-touch .play-layout > .controls-rack,
-html.globble-wide-touch .play-focus > .lobby-panel,
 html.globble-wide-touch .play-focus > .play-status,
 html.globble-wide-touch .play-focus > .game-stats-tray,
 html.globble-wide-touch .play-focus > .board-wrap,

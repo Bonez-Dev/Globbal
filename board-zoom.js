@@ -40,7 +40,10 @@
     fitButton: null,
     lastTapAt: 0,
     lastTapX: 0,
-    lastTapY: 0
+    lastTapY: 0,
+    restW: 0,
+    restH: 0,
+    wrapResizePending: false
   };
 
   const VIEWPORT_LOCK =
@@ -166,8 +169,15 @@
     return { width: (wrapH * cols) / rows, height: wrapH };
   }
 
+  function restSize() {
+    if (state.restW >= 8 && state.restH >= 8) {
+      return { width: state.restW, height: state.restH };
+    }
+    return baseStageSize();
+  }
+
   function poseForScale(scale) {
-    const base = baseStageSize();
+    const base = restSize();
     const safeScale = clamp(scale, MIN_SCALE, MAX_SCALE);
     const stageW = base.width * safeScale;
     const stageH = base.height * safeScale;
@@ -185,12 +195,87 @@
     };
   }
 
-  function writeStageSize(pose) {
-    if (!state.stage || pose.baseW < 8 || pose.baseH < 8) {
+  function writeStageSize() {
+    if (!state.stage) {
       return;
     }
-    state.stage.style.width = `${pose.stageW}px`;
-    state.stage.style.height = `${pose.stageH}px`;
+    // At rest, CSS sizes the stage from the tray. An inline pixel size captured
+    // before the lobby closes stays small until the next tap.
+    if (state.scale <= 1.001) {
+      if (state.stage.style.width || state.stage.style.height) {
+        state.stage.style.width = "";
+        state.stage.style.height = "";
+      }
+      const w = state.stage.offsetWidth;
+      const h = state.stage.offsetHeight;
+      if (w >= 8 && h >= 8) {
+        state.restW = w;
+        state.restH = h;
+      }
+      return;
+    }
+    const base = restSize();
+    if (base.width < 8 || base.height < 8) {
+      return;
+    }
+    state.stage.style.width = `${base.width * state.scale}px`;
+    state.stage.style.height = `${base.height * state.scale}px`;
+  }
+
+  function watchWrapSize() {
+    if (!state.wrap || typeof ResizeObserver !== "function") {
+      return;
+    }
+    let lastW = state.wrap.clientWidth;
+    let lastH = state.wrap.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const w = state.wrap.clientWidth;
+      const h = state.wrap.clientHeight;
+      if (Math.abs(w - lastW) < 1 && Math.abs(h - lastH) < 1) {
+        return;
+      }
+      lastW = w;
+      lastH = h;
+      if (state.gesture || state.dragFocusActive) {
+        state.wrapResizePending = true;
+        return;
+      }
+      syncAfterWrapResize();
+    });
+    observer.observe(state.wrap);
+  }
+
+  function rememberCssRestSize() {
+    if (!state.stage) {
+      return;
+    }
+    const prevW = state.stage.style.width;
+    const prevH = state.stage.style.height;
+    state.stage.style.width = "";
+    state.stage.style.height = "";
+    const w = state.stage.offsetWidth;
+    const h = state.stage.offsetHeight;
+    state.stage.style.width = prevW;
+    state.stage.style.height = prevH;
+    if (w >= 8 && h >= 8) {
+      state.restW = w;
+      state.restH = h;
+    }
+  }
+
+  function syncAfterWrapResize() {
+    if (state.scale > 1.001) {
+      rememberCssRestSize();
+    }
+    applyTransform(false);
+  }
+
+  function flushWrapResize() {
+    if (!state.wrapResizePending) {
+      return;
+    }
+    state.wrapResizePending = false;
+    syncAfterWrapResize();
   }
 
   function pageZoomed() {
@@ -347,7 +432,7 @@
     // Grow the board in layout pixels (crisp tiles/text), then pan with translate only.
     // Avoid CSS scale() — that bitmap-stretches tiles and looks soft when zoomed in.
     syncLayoutZoom(state.scale);
-    writeStageSize(poseForScale(state.scale));
+    writeStageSize();
     clampTransform();
     syncFitButton();
     state.stage.classList.toggle("board-stage-zoom-anim", animateCss);
@@ -796,6 +881,7 @@
       state.userOverridden = true;
     }
     applyTransform(false);
+    flushWrapResize();
   }
 
   function reset(animate = true) {
@@ -1046,6 +1132,7 @@
       if (state.scale <= 1.08) {
         settleToRest(300);
       }
+      flushWrapResize();
       return;
     }
 
@@ -1115,6 +1202,7 @@
 
     ensureBoardChrome();
     ensureFitButton();
+    watchWrapSize();
     state.wrap.addEventListener("mousedown", onMouseDown);
     state.wrap.addEventListener("click", onSuppressClick, true);
     state.wrap.addEventListener("wheel", onWheel, { passive: false });
