@@ -572,32 +572,9 @@ function getBoardCellEl(row, col) {
   return boardEl?.querySelector(`[data-row="${row}"][data-col="${col}"]`) ?? null;
 }
 
-/** Empty cell whose box contains the point (ignores tiles/stacking — fixes drops beside placed tiles). */
+/** Empty cell under the point, or the nearest empty cell when the point is in a gap. */
 function getEmptyCellAtClient(clientX, clientY) {
-  if (!boardEl) {
-    return null;
-  }
-  const cells = boardEl.querySelectorAll(".cell");
-  for (const cellEl of cells) {
-    const row = Number(cellEl.dataset.row);
-    const col = Number(cellEl.dataset.col);
-    if (!Number.isInteger(row) || !Number.isInteger(col)) {
-      continue;
-    }
-    if (board[row][col].tile) {
-      continue;
-    }
-    const rect = cellEl.getBoundingClientRect();
-    if (
-      clientX >= rect.left &&
-      clientX < rect.right &&
-      clientY >= rect.top &&
-      clientY < rect.bottom
-    ) {
-      return cellEl;
-    }
-  }
-  return null;
+  return window.GlobbleBoardZoom?.emptyCellAtClient?.(clientX, clientY, boardEl) || null;
 }
 
 function clearPendingWordGlowClasses() {

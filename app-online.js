@@ -1725,32 +1725,9 @@ function onAnyDragEnd() {
   draggingTurnTilePos = null;
 }
 
-/** Empty cell whose box contains the point (ignores tiles/stacking). */
+/** Empty cell under the point, or the nearest empty cell when the point is in a gap. */
 function getEmptyCellAtClient(clientX, clientY) {
-  if (!boardEl || !gameState?.board) {
-    return null;
-  }
-  const cells = boardEl.querySelectorAll(".cell");
-  for (const cellEl of cells) {
-    const row = Number(cellEl.dataset.row);
-    const col = Number(cellEl.dataset.col);
-    if (!Number.isInteger(row) || !Number.isInteger(col)) {
-      continue;
-    }
-    if (gameState.board[row][col].tile) {
-      continue;
-    }
-    const rect = cellEl.getBoundingClientRect();
-    if (
-      clientX >= rect.left &&
-      clientX < rect.right &&
-      clientY >= rect.top &&
-      clientY < rect.bottom
-    ) {
-      return cellEl;
-    }
-  }
-  return null;
+  return window.GlobbleBoardZoom?.emptyCellAtClient?.(clientX, clientY, boardEl) || null;
 }
 
 function tileBackToRack(tile) {

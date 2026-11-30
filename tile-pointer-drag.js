@@ -128,7 +128,6 @@
     const rect = wrap.getBoundingClientRect();
     const pointOver = (x, y) =>
       x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
-    // Aim with the finger — that is what players expect on iPhone/iPad.
     const fingerX = event.clientX;
     const fingerY = event.clientY;
     const fingerOver = pointOver(fingerX, fingerY);
@@ -144,7 +143,9 @@
       return;
     }
 
-    zoom.updateDragFocus(fingerX, fingerY);
+    // The ghost sits above the fingertip. Zoom and highlight follow the tile.
+    const aim = ghostOver ? ghost : { x: fingerX, y: fingerY };
+    zoom.updateDragFocus(aim.x, aim.y);
   }
 
   function engageDrag(event) {
@@ -279,6 +280,23 @@
     latestMoveEvent = null;
   }
 
+  function dropPoint(clientX, clientY) {
+    const aim = getGhostCenter(clientX, clientY);
+    const rackEl = options?.rackEl;
+    if (rackEl) {
+      const rackRect = rackEl.getBoundingClientRect();
+      const fingerOnRack =
+        clientX >= rackRect.left &&
+        clientX <= rackRect.right &&
+        clientY >= rackRect.top &&
+        clientY <= rackRect.bottom;
+      if (fingerOnRack) {
+        return { x: clientX, y: clientY };
+      }
+    }
+    return { x: aim.x, y: aim.y };
+  }
+
   async function onPointerUp(event) {
     if (pending && event.pointerId === pending.pointerId) {
       pending = null;
@@ -297,12 +315,11 @@
     // One last sync so the ghost matches the release point before we resolve the drop.
     window.GlobbleRackReorder?.movePointerDrag(event.clientX, event.clientY);
 
-    // Drop under the finger — not the lifted ghost center.
-    const dropX = event.clientX;
-    const dropY = event.clientY;
+    // Place where the tile is drawn. On touch it sits above the fingertip.
+    const drop = dropPoint(event.clientX, event.clientY);
 
     try {
-      await options.onDrop(dropX, dropY);
+      await options.onDrop(drop.x, drop.y);
     } finally {
       window.GlobbleRackReorder?.clearReorderPreview?.(options?.rackEl);
       window.GlobbleBoardZoom?.endDragFocus?.({ restore: false });

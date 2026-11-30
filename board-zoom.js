@@ -680,33 +680,63 @@
     state.dropHoverCell = null;
   }
 
-  function updateDropHover(clientX, clientY) {
-    const board = getBoardEl();
+  function cellBlocksDrop(cell) {
+    return Boolean(cell.querySelector(".tile:not(.tile-drag-source)"));
+  }
+
+  function emptyCellAtClient(clientX, clientY, boardEl) {
+    const board = boardEl || getBoardEl();
     if (!board || !Number.isFinite(clientX) || !Number.isFinite(clientY)) {
-      clearDropHover();
-      return;
+      return null;
     }
 
-    let hit = null;
     const cells = board.querySelectorAll(".cell");
+    let containing = null;
+    let nearest = null;
+    let nearestDist = Infinity;
+    let nearestSize = 0;
+
     for (let i = 0; i < cells.length; i += 1) {
       const cell = cells[i];
-      const occupied = cell.querySelector(".tile:not(.tile-drag-source)");
-      if (occupied) {
+      const rect = cell.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) {
         continue;
       }
-      const rect = cell.getBoundingClientRect();
-      if (
+      const inside =
         clientX >= rect.left &&
-        clientX <= rect.right &&
+        clientX < rect.right &&
         clientY >= rect.top &&
-        clientY <= rect.bottom
-      ) {
-        hit = cell;
-        break;
+        clientY < rect.bottom;
+      if (inside) {
+        containing = cell;
+      }
+      if (cellBlocksDrop(cell)) {
+        continue;
+      }
+      const dist = Math.hypot(
+        clientX - (rect.left + rect.width / 2),
+        clientY - (rect.top + rect.height / 2)
+      );
+      if (dist < nearestDist) {
+        nearestDist = dist;
+        nearest = cell;
+        nearestSize = Math.max(rect.width, rect.height);
       }
     }
 
+    if (containing) {
+      return cellBlocksDrop(containing) ? null : containing;
+    }
+    // Gaps between cells are only a couple of pixels. Snap when the aim point
+    // is closer to this cell than to its neighbor.
+    if (!nearest || nearestDist > nearestSize * 0.72) {
+      return null;
+    }
+    return nearest;
+  }
+
+  function updateDropHover(clientX, clientY) {
+    const hit = emptyCellAtClient(clientX, clientY);
     if (state.dropHoverCell === hit) {
       return;
     }
@@ -1228,7 +1258,8 @@
     beginDragFocus,
     updateDragFocus,
     pauseDragFocus,
-    endDragFocus
+    endDragFocus,
+    emptyCellAtClient
   };
 
   if (document.readyState === "loading") {
