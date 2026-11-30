@@ -7,6 +7,8 @@
   let options = null;
   let pending = null;
   let pointerDragging = false;
+  let activePointerId = null;
+  let captureSetting = false;
   let suppressClickUntil = 0;
   let moveRafId = null;
   let latestMoveEvent = null;
@@ -76,6 +78,12 @@
       return;
     }
 
+    if (pointerDragging && activePointerId !== event.pointerId) {
+      cancelDrag();
+    } else if (pending && pending.pointerId !== event.pointerId) {
+      pending = null;
+    }
+
     const tile = getDraggableTile(event.target);
     if (!tile) {
       return;
@@ -85,11 +93,6 @@
     const boardPos = rackIndex === null ? resolveBoardPos(tile) : null;
     if (rackIndex === null && !boardPos) {
       return;
-    }
-
-    // Stop board pan / page scroll from stealing the gesture on mobile.
-    if (event.cancelable && event.pointerType !== "mouse") {
-      event.preventDefault();
     }
 
     pending = {
@@ -151,12 +154,15 @@
     }
     pending = null;
     pointerDragging = true;
+    activePointerId = event.pointerId;
 
+    captureSetting = true;
     try {
       state.tile.setPointerCapture(event.pointerId);
     } catch {
       /* ignore */
     }
+    captureSetting = false;
 
     if (state.rackIndex !== null) {
       options.onRackDragStart(state.rackIndex);
@@ -284,6 +290,7 @@
     }
 
     pointerDragging = false;
+    activePointerId = null;
     suppressClickUntil = Date.now() + 80;
     cancelScheduledMove();
 
@@ -312,6 +319,30 @@
     }
   }
 
+  function cancelDrag() {
+    const wasDragging = pointerDragging;
+    pending = null;
+    pointerDragging = false;
+    activePointerId = null;
+    cancelScheduledMove();
+    if (!wasDragging) {
+      return;
+    }
+    window.GlobbleRackReorder?.finishDragGhost?.();
+    window.GlobbleRackReorder?.clearReorderPreview?.(options?.rackEl);
+    window.GlobbleBoardZoom?.endDragFocus?.({ restore: false });
+    options?.onDragEnd?.();
+  }
+
+  function onLostPointerCapture(event) {
+    if (captureSetting || !pointerDragging || event.pointerId !== activePointerId) {
+      return;
+    }
+    if (event.target instanceof Element && !event.target.isConnected) {
+      onPointerUp(event);
+    }
+  }
+
   function isActive() {
     return Boolean(pending) || pointerDragging;
   }
@@ -335,11 +366,12 @@
     });
     document.addEventListener("pointerup", onPointerUp, true);
     document.addEventListener("pointercancel", onPointerUp, true);
+    document.addEventListener("lostpointercapture", onLostPointerCapture, true);
 
     opts.rackEl?.addEventListener("click", onRackClickCapture, true);
     opts.rackEl?.addEventListener("dragstart", onNativeDragStart, true);
     opts.boardEl?.addEventListener("dragstart", onNativeDragStart, true);
   }
 
-  window.GlobbleTilePointerDrag = { init, isActive };
+  window.GlobbleTilePointerDrag = { init, isActive, cancel: cancelDrag };
 })();

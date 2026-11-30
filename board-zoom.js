@@ -36,8 +36,15 @@
     dragFocusSnapshot: null,
     dropHoverCell: null,
     dragFocusRafId: null,
-    dragFocusPending: null
+    dragFocusPending: null,
+    fitButton: null,
+    lastTapAt: 0,
+    lastTapX: 0,
+    lastTapY: 0
   };
+
+  const VIEWPORT_LOCK =
+    "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover";
 
   function isCoarsePointer() {
     try {
@@ -103,21 +110,12 @@
     };
   }
 
-  function getTranslateBounds(layout, scale) {
-    // Layout already includes --board-zoom, so pan math uses scale=1 on measured sizes.
-    // `scale` is kept for API compatibility with callers that still pass state.scale.
-    const effectiveScale = 1;
-    void scale;
-    const boardLeft = layout.boardLeft;
-    const boardRight = layout.boardLeft + layout.boardW;
-    const boardTop = layout.boardTop;
-    const boardBottom = layout.boardTop + layout.boardH;
-    const edgePad = 2;
-
-    let minX = layout.wrapW - layout.stageLeft - boardRight * effectiveScale - edgePad;
-    let maxX = -layout.stageLeft - boardLeft * effectiveScale + edgePad;
-    let minY = layout.wrapH - layout.stageTop - boardBottom * effectiveScale - edgePad;
-    let maxY = -layout.stageTop - boardTop * effectiveScale + edgePad;
+  function getTranslateBounds(pose) {
+    // Stage size is set in pixels from the wrap, so pan limits come from that box.
+    let minX = pose.wrapW - pose.stageLeft - pose.stageW;
+    let maxX = -pose.stageLeft;
+    let minY = pose.wrapH - pose.stageTop - pose.stageH;
+    let maxY = -pose.stageTop;
 
     // Scaled board fits inside the wrap → lock to the centered pose.
     if (minX > maxX) {
@@ -141,15 +139,154 @@
     state.stage.style.setProperty("--board-zoom", String(scale));
   }
 
+  function boardAspectRows() {
+    const raw = state.stage
+      ? getComputedStyle(state.stage).getPropertyValue("--board-aspect-rows")
+      : "";
+    const rows = Number.parseFloat(raw);
+    return Number.isFinite(rows) && rows > 0 ? rows : 19;
+  }
+
+  function baseStageSize() {
+    const wrap = state.wrap;
+    if (!wrap) {
+      return { width: 0, height: 0 };
+    }
+    const wrapW = wrap.clientWidth;
+    const wrapH = wrap.clientHeight;
+    const rows = boardAspectRows();
+    const cols = 15;
+    if (wrapW < 8 || wrapH < 8) {
+      return { width: 0, height: 0 };
+    }
+    const heightIfFullWidth = (wrapW * rows) / cols;
+    if (heightIfFullWidth <= wrapH) {
+      return { width: wrapW, height: heightIfFullWidth };
+    }
+    return { width: (wrapH * cols) / rows, height: wrapH };
+  }
+
+  function poseForScale(scale) {
+    const base = baseStageSize();
+    const safeScale = clamp(scale, MIN_SCALE, MAX_SCALE);
+    const stageW = base.width * safeScale;
+    const stageH = base.height * safeScale;
+    const wrapW = state.wrap?.clientWidth || 0;
+    const wrapH = state.wrap?.clientHeight || 0;
+    return {
+      wrapW,
+      wrapH,
+      baseW: base.width,
+      baseH: base.height,
+      stageW,
+      stageH,
+      stageLeft: (wrapW - stageW) / 2,
+      stageTop: (wrapH - stageH) / 2
+    };
+  }
+
+  function writeStageSize(pose) {
+    if (!state.stage || pose.baseW < 8 || pose.baseH < 8) {
+      return;
+    }
+    state.stage.style.width = `${pose.stageW}px`;
+    state.stage.style.height = `${pose.stageH}px`;
+  }
+
+  function pageZoomed() {
+    return (window.visualViewport?.scale || 1) > 1.05;
+  }
+
+  function releaseStuckPageZoom() {
+    if (!pageZoomed()) {
+      return false;
+    }
+    const meta = document.querySelector('meta[name="viewport"]');
+    if (meta && meta.getAttribute("content") !== VIEWPORT_LOCK) {
+      meta.setAttribute("content", VIEWPORT_LOCK);
+    }
+    return true;
+  }
+
+  function ensureBoardChrome() {
+    if (document.getElementById("board-zoom-touch")) {
+      return;
+    }
+    const style = document.createElement("style");
+    style.id = "board-zoom-touch";
+    style.textContent = [
+      ".board-wrap, .board-wrap .cell, .board-wrap .tile { touch-action: none; }",
+      "html.board-page-zoomed .board-wrap,",
+      "html.board-page-zoomed .board-wrap .cell,",
+      "html.board-page-zoomed .board-wrap .tile { touch-action: manipulation; }",
+      ".board-fit-btn {",
+      "  position: fixed;",
+      "  top: 0;",
+      "  left: 0;",
+      "  z-index: 80;",
+      "  margin: 0;",
+      "  min-width: 7.5rem;",
+      "  min-height: 2.75rem;",
+      "  padding: 0.45rem 0.9rem;",
+      "  border-radius: 999px;",
+      "  border: 1px solid #3a2414;",
+      "  background: #f4e2c4;",
+      "  color: #2a1a0f;",
+      "  font: 700 0.95rem/1 system-ui, sans-serif;",
+      "  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);",
+      "}",
+      ".board-fit-btn[hidden] { display: none !important; }"
+    ].join("\n");
+    document.head.appendChild(style);
+  }
+
+  function syncFitButton() {
+    if (!state.fitButton) {
+      return;
+    }
+    const boardZoomed =
+      state.scale > 1.02 ||
+      Math.abs(state.translateX) > 1 ||
+      Math.abs(state.translateY) > 1;
+    const show = boardZoomed || pageZoomed();
+    state.fitButton.hidden = !show;
+    document.documentElement.classList.toggle("board-page-zoomed", pageZoomed());
+    const vv = window.visualViewport;
+    const viewW = vv?.width || window.innerWidth;
+    const top = (vv?.offsetTop || 0) + 10;
+    const left = (vv?.offsetLeft || 0) + Math.max(8, viewW - 140);
+    state.fitButton.style.transform = `translate(${left}px, ${top}px)`;
+  }
+
+  function ensureFitButton() {
+    if (state.fitButton) {
+      return;
+    }
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "board-fit-btn";
+    btn.textContent = "Fit board";
+    btn.hidden = true;
+    btn.setAttribute("aria-label", "Show the whole board");
+    btn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      releaseStuckPageZoom();
+      reset(true);
+      syncFitButton();
+    });
+    document.body.appendChild(btn);
+    state.fitButton = btn;
+  }
+
   function clampTransform() {
-    const layout = getBoardLayout();
-    if (!layout) {
-      state.scale = clamp(state.scale, MIN_SCALE, MAX_SCALE);
+    state.scale = clamp(state.scale, MIN_SCALE, MAX_SCALE);
+    const pose = poseForScale(state.scale);
+    if (pose.baseW < 8) {
       return;
     }
 
-    state.scale = clamp(state.scale, MIN_SCALE, MAX_SCALE);
-    const bounds = getTranslateBounds(layout, state.scale);
+    const bounds = getTranslateBounds(pose);
     let translateX = clamp(
       state.translateX,
       Math.min(bounds.minX, bounds.maxX),
@@ -210,7 +347,9 @@
     // Grow the board in layout pixels (crisp tiles/text), then pan with translate only.
     // Avoid CSS scale() — that bitmap-stretches tiles and looks soft when zoomed in.
     syncLayoutZoom(state.scale);
+    writeStageSize(poseForScale(state.scale));
     clampTransform();
+    syncFitButton();
     state.stage.classList.toggle("board-stage-zoom-anim", animateCss);
     state.stage.style.transform = `translate3d(${state.translateX}px, ${state.translateY}px, 0)`;
     state.wrap?.classList.toggle(
@@ -234,22 +373,18 @@
   }
 
   function computeFocalTransform(focal, scale) {
-    const layout = getBoardLayout();
-    if (!layout || !focal || state.scale === 0) {
+    if (!focal || state.scale === 0) {
       return null;
     }
     const nextScale = clamp(scale, MIN_SCALE, MAX_SCALE);
-    const baseW = layout.stageW / state.scale;
-    const baseH = layout.stageH / state.scale;
-    const stageW = baseW * nextScale;
-    const stageH = baseH * nextScale;
-    // Flex-centered stage position at the destination size.
-    const stageLeft = (layout.wrapW - stageW) / 2;
-    const stageTop = (layout.wrapH - stageH) / 2;
+    const pose = poseForScale(nextScale);
+    if (pose.baseW < 8) {
+      return null;
+    }
     return {
       scale: nextScale,
-      translateX: layout.wrapW / 2 - stageLeft - focal.x * nextScale,
-      translateY: layout.wrapH / 2 - stageTop - focal.y * nextScale
+      translateX: pose.wrapW / 2 - pose.stageLeft - focal.x * nextScale,
+      translateY: pose.wrapH / 2 - pose.stageTop - focal.y * nextScale
     };
   }
 
@@ -369,29 +504,44 @@
   }
 
   function screenPointToStageLocal(clientX, clientY) {
-    const metrics = stageMetrics();
+    const pose = poseForScale(state.scale);
     const point = wrapPointFromClient(clientX, clientY);
-    if (!metrics || state.scale === 0) {
+    if (pose.baseW < 8 || state.scale === 0) {
       return { x: 0, y: 0 };
     }
-    // Convert screen → unscaled board-local coords (layout already includes zoom).
     return {
-      x: (point.x - metrics.stageLeft - state.translateX) / state.scale,
-      y: (point.y - metrics.stageTop - state.translateY) / state.scale
+      x: (point.x - pose.stageLeft - state.translateX) / state.scale,
+      y: (point.y - pose.stageTop - state.translateY) / state.scale
     };
   }
 
   function setTransformAtPoint(scale, wrapX, wrapY, stageLocalX, stageLocalY) {
     state.scale = clamp(scale, MIN_SCALE, MAX_SCALE);
-    syncLayoutZoom(state.scale);
-    const metrics = stageMetrics();
-    if (!metrics) {
+    const pose = poseForScale(state.scale);
+    if (pose.baseW < 8) {
       applyTransform(false);
       return;
     }
-    state.translateX = wrapX - metrics.stageLeft - stageLocalX * state.scale;
-    state.translateY = wrapY - metrics.stageTop - stageLocalY * state.scale;
+    state.translateX = wrapX - pose.stageLeft - stageLocalX * state.scale;
+    state.translateY = wrapY - pose.stageTop - stageLocalY * state.scale;
     applyTransform(false);
+  }
+
+  function registerDoubleTap(touch) {
+    const now = Date.now();
+    const dx = touch.clientX - state.lastTapX;
+    const dy = touch.clientY - state.lastTapY;
+    const close = dx * dx + dy * dy < 28 * 28;
+    if (state.lastTapAt && now - state.lastTapAt < 320 && close) {
+      state.lastTapAt = 0;
+      releaseStuckPageZoom();
+      reset(true);
+      return true;
+    }
+    state.lastTapAt = now;
+    state.lastTapX = touch.clientX;
+    state.lastTapY = touch.clientY;
+    return false;
   }
 
   function isNearWrapEdge(clientX, clientY) {
@@ -791,13 +941,22 @@
   }
 
   function onTouchStart(event) {
-    if (window.GlobbleTilePointerDrag?.isActive?.()) {
+    syncFitButton();
+    // Page is cropped by the phone browser. Let that pinch/pan through,
+    // otherwise the board eats the only gesture that can zoom back out.
+    if (pageZoomed()) {
+      state.gesture = null;
       return;
     }
     if (event.touches.length >= 2) {
-      // Always allow pinch zoom, even at 1x and even over tiles.
-      event.preventDefault();
+      window.GlobbleTilePointerDrag?.cancel?.();
+      if (event.cancelable) {
+        event.preventDefault();
+      }
       startPinchGesture(event);
+      return;
+    }
+    if (window.GlobbleTilePointerDrag?.isActive?.()) {
       return;
     }
 
@@ -812,10 +971,17 @@
   }
 
   function onTouchMove(event) {
+    if (pageZoomed()) {
+      state.gesture = null;
+      return;
+    }
     if (!state.gesture) {
       // If a second finger lands mid-drag, switch into pinch.
       if (event.touches.length === 2) {
-        event.preventDefault();
+        window.GlobbleTilePointerDrag?.cancel?.();
+        if (event.cancelable) {
+          event.preventDefault();
+        }
         startPinchGesture(event);
       }
       return;
@@ -852,17 +1018,30 @@
     }
 
     if (state.gesture.type === "pan" && event.touches.length >= 2) {
-      event.preventDefault();
+      window.GlobbleTilePointerDrag?.cancel?.();
+      if (event.cancelable) {
+        event.preventDefault();
+      }
       startPinchGesture(event);
     }
   }
 
   function onTouchEnd(event) {
     if (event.touches.length === 0) {
-      if (state.gesture?.type === "pan") {
+      const gesture = state.gesture;
+      const moved = gesture?.type === "pan" && gesture.moved;
+      const wasPinch = gesture?.type === "pinch";
+      if (gesture?.type === "pan") {
         endPanGesture();
       } else {
         state.gesture = null;
+      }
+      if (!wasPinch && !moved && event.changedTouches?.length === 1) {
+        if (registerDoubleTap(event.changedTouches[0])) {
+          return;
+        }
+      } else {
+        state.lastTapAt = 0;
       }
       if (state.scale <= 1.08) {
         settleToRest(300);
@@ -921,27 +1100,10 @@
   }
 
   function onResize() {
-    if (!state.placementActive || state.userOverridden || !state.lastPlacementTiles.length) {
-      clampTransform();
-      applyTransform(false);
+    if (state.gesture || state.dragFocusActive) {
       return;
     }
-    cancelAnim();
-    const token = state.animToken;
-    state.animFrameId = requestAnimationFrame(() => {
-      state.animFrameId = null;
-      if (token !== state.animToken) {
-        return;
-      }
-      if (!state.placementActive || !state.lastPlacementTiles.length) {
-        return;
-      }
-      const focal = getPlacementFocal(state.lastBoardEl, state.lastPlacementTiles);
-      if (!focal) {
-        return;
-      }
-      setTransformForFocal(focal, PLACEMENT_ZOOM_SCALE, false);
-    });
+    applyTransform(false);
   }
 
   function init({ wrap, stage } = {}) {
@@ -951,6 +1113,8 @@
       return false;
     }
 
+    ensureBoardChrome();
+    ensureFitButton();
     state.wrap.addEventListener("mousedown", onMouseDown);
     state.wrap.addEventListener("click", onSuppressClick, true);
     state.wrap.addEventListener("wheel", onWheel, { passive: false });
@@ -960,6 +1124,11 @@
     state.wrap.addEventListener("touchend", onTouchEnd, { passive: true });
     state.wrap.addEventListener("touchcancel", onTouchEnd, { passive: true });
     window.addEventListener("resize", onResize);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncFitButton);
+      window.visualViewport.addEventListener("scroll", syncFitButton);
+    }
+    releaseStuckPageZoom();
     reset(false);
     return true;
   }
