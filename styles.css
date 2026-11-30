@@ -4216,6 +4216,13 @@ body.profile-page .landing-shell .splash-vignette {
   max-width: 100%;
 }
 
+.profile-page .profile-wordmark-link {
+  display: block;
+  width: 100%;
+  line-height: 0;
+  text-decoration: none;
+}
+
 .landing {
   flex: 1;
   min-height: 0;

@@ -2,6 +2,23 @@
  * Profile page: stats, past opponents, games, player search, practice link.
  */
 (function accountsProfilePage() {
+  function showProfileTop() {
+    if (location.hash) {
+      return;
+    }
+    window.scrollTo(0, 0);
+    const landing = document.querySelector(".landing");
+    if (landing) {
+      landing.scrollTop = 0;
+    }
+  }
+
+  if (!location.hash && "scrollRestoration" in history) {
+    history.scrollRestoration = "manual";
+  }
+  showProfileTop();
+  window.addEventListener("pageshow", showProfileTop);
+
   const accounts = window.GlobbleAccounts;
   if (!accounts) {
     return;
