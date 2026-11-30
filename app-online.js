@@ -1238,7 +1238,12 @@ function renderPendingTurnScore() {
     return;
   }
 
-  pendingTurnScoreEl.textContent = String(scorePlacedTilesOnly(turnPlacements));
+  const previewWords =
+    window.GlobblePendingWordGlow?.getPendingWordsForPreview?.(gameState.board, turnPlacements) || [];
+  const previewScore = previewWords.length
+    ? computeTurnScore(previewWords, turnPlacements).total
+    : scorePlacedTilesOnly(turnPlacements);
+  pendingTurnScoreEl.textContent = String(previewScore);
   pendingTurnScoreEl.classList.add("is-pending");
 }
 

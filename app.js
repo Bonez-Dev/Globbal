@@ -822,7 +822,11 @@ function renderPendingTurnScore() {
     return;
   }
 
-  pendingTurnScoreEl.textContent = String(scorePlacedTilesOnly(turnPlacedTiles));
+  const previewWords = collectWordsFromMove(turnPlacedTiles);
+  const previewScore = previewWords.length
+    ? computeTurnScore(previewWords, turnPlacedTiles, { applyQwPlating: false }).total
+    : scorePlacedTilesOnly(turnPlacedTiles);
+  pendingTurnScoreEl.textContent = String(previewScore);
   pendingTurnScoreEl.classList.add("is-pending");
 }
 
