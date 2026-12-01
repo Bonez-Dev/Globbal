@@ -2793,14 +2793,16 @@ body.wiki-reveal-open .play-layout {
     0 0 0 2px rgba(47, 158, 68, 0.55);
 }
 
-.rack.is-shuffle-prep:not(.rack-shuffling) .rack-slot .tile {
-  opacity: 0;
-  pointer-events: none;
-}
-
 .rack.is-shuffle-prep,
 .rack.rack-shuffling {
   pointer-events: none;
+}
+
+.rack.is-shuffle-prep .tile,
+.rack.rack-shuffling .tile,
+.rack.rack-shuffling .tile-shuffle-active,
+body > .tile.tile-shuffle-active {
+  transition: none !important;
 }
 
 .rack.rack-shuffling {
@@ -2834,6 +2836,7 @@ body.wiki-reveal-open .play-layout {
 
 body > .tile.tile-shuffle-active {
   opacity: 1 !important;
+  transition: none !important;
   container-type: normal !important;
   box-shadow:
     0 1px 0 rgba(255, 250, 242, 0.45) inset,

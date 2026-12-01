@@ -82,52 +82,28 @@
     return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
   }
 
-  const SHUFFLE_DURATION_MS = 580;
-  const SHUFFLE_LIFT_FRAC = 0.17;
-  const SHUFFLE_LAND_FRAC = 0.2;
+  const SHUFFLE_DURATION_MS = 520;
   const RECALL_DURATION_MS = 320;
+
+  function shuffleFrameAt(t, state) {
+    const jumpHeight = Math.max(26, state.h * 0.62);
+    const dx = state.toX - state.x;
+    const dy = state.toY - state.y;
+    const travel = easeInOutCubic(t);
+    const arc = Math.sin(Math.PI * t);
+    const rotMax = Math.max(-7, Math.min(7, (state.srcSlot - state.destSlot) * 0.55));
+    return {
+      tx: dx * travel,
+      ty: dy * travel - jumpHeight * arc,
+      rot: rotMax * arc,
+      scale: 1 + 0.05 * arc,
+      z: 100 + state.destSlot
+    };
+  }
 
   function applyTransform(el, tx, ty, rot, scale, z) {
     el.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg) scale(${scale})`;
     el.style.zIndex = String(z);
-  }
-
-  function shuffleFrameAt(t, state) {
-    const jumpHeight = Math.max(44, state.h * 1.22);
-    const dx = state.toX - state.x;
-    const dy = state.toY - state.y;
-    const rotMax = (state.srcSlot - state.destSlot) * 1.15;
-    const travelEnd = 1 - SHUFFLE_LAND_FRAC;
-    const z = 100 + state.destSlot;
-
-    if (t <= SHUFFLE_LIFT_FRAC) {
-      const u = easeInOutCubic(t / SHUFFLE_LIFT_FRAC);
-      return {
-        tx: 0,
-        ty: -jumpHeight * u,
-        rot: rotMax * u,
-        scale: 1 + 0.08 * u,
-        z
-      };
-    }
-    if (t <= travelEnd) {
-      const u = easeInOutCubic((t - SHUFFLE_LIFT_FRAC) / (travelEnd - SHUFFLE_LIFT_FRAC));
-      return {
-        tx: dx * u,
-        ty: dy * u - jumpHeight,
-        rot: rotMax * (1 - u),
-        scale: 1.08,
-        z
-      };
-    }
-    const u = easeInOutCubic((t - travelEnd) / SHUFFLE_LAND_FRAC);
-    return {
-      tx: dx,
-      ty: dy - jumpHeight * (1 - u),
-      rot: 0,
-      scale: 1.08 - 0.08 * u,
-      z
-    };
   }
 
   function naturalSlotPositions(rackEl) {
@@ -364,6 +340,7 @@
     el.style.zIndex = "";
     el.style.willChange = "";
     el.style.transformOrigin = "";
+    el.style.transition = "";
     el.style.fontSize = "";
     el.querySelectorAll("span").forEach((span) => {
       span.style.fontSize = "";
@@ -387,6 +364,7 @@
       state.el.style.boxSizing = "border-box";
       state.el.style.pointerEvents = "none";
       state.el.style.transformOrigin = "center center";
+      state.el.style.transition = "none";
       state.el.style.willChange = "transform";
       state.el.style.backfaceVisibility = "hidden";
       state.el.style.zIndex = "10000";
@@ -404,8 +382,6 @@
   }
 
   async function animateStates(states, durationMs, frameFn) {
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    await new Promise((resolve) => requestAnimationFrame(resolve));
     const start = performance.now();
     return new Promise((resolve) => {
       function paint(t) {
@@ -480,6 +456,7 @@
     ghost.style.boxSizing = "border-box";
     ghost.style.pointerEvents = "none";
     ghost.style.transformOrigin = "center center";
+    ghost.style.transition = "none";
     ghost.style.willChange = "transform";
     ghost.style.backfaceVisibility = "hidden";
     ghost.style.zIndex = "10000";
@@ -554,15 +531,12 @@
     }
 
     const { slotSources, button } = options;
-    rackEl.classList.add("is-shuffle-prep");
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    await new Promise((resolve) => requestAnimationFrame(resolve));
     const states = buildStates(rackEl, slotSources);
     if (states.length < 2) {
-      rackEl.classList.remove("is-shuffle-prep");
       return false;
     }
 
+    rackEl.classList.add("is-shuffle-prep");
     rackEl.dataset.shuffling = "1";
     if (button) {
       button.disabled = true;
