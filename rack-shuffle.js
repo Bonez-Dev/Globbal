@@ -375,33 +375,138 @@
 
   function unpinTiles(states) {
     states.forEach((state) => {
+      finishMotion(state.el);
       state.el.classList.remove("tile-shuffle-active");
       clearPinnedStyles(state.el);
       state.parent.appendChild(state.el);
     });
   }
 
-  async function animateStates(states, durationMs, frameFn) {
-    const start = performance.now();
-    return new Promise((resolve) => {
-      function paint(t) {
-        states.forEach((state) => {
-          const frame = frameFn(t, state);
-          applyTransform(state.el, frame.tx, frame.ty, frame.rot, frame.scale, frame.z);
-        });
+  const MOTION_SAMPLES = 48;
+
+  function transformFor(frame) {
+    return `translate3d(${frame.tx.toFixed(2)}px, ${frame.ty.toFixed(2)}px, 0) rotate(${frame.rot.toFixed(2)}deg) scale(${frame.scale.toFixed(4)})`;
+  }
+
+  function finishMotion(el) {
+    const animations = el.getAnimations?.() || [];
+    animations.forEach((animation) => {
+      try {
+        animation.commitStyles();
+      } catch {
+        // The finished pose is already the inline transform when commit is unavailable.
       }
-      function tick(now) {
-        const t = Math.min(1, (now - start) / durationMs);
-        paint(t);
-        if (t < 1) {
-          requestAnimationFrame(tick);
-        } else {
-          paint(1);
-          resolve();
-        }
-      }
-      requestAnimationFrame(tick);
+      animation.cancel();
     });
+  }
+
+  function paintFrame(el, frame) {
+    applyTransform(el, frame.tx, frame.ty, frame.rot, frame.scale, frame.z);
+  }
+
+  async function animateStates(states, durationMs, frameFn) {
+    const canComposite = typeof states[0]?.el.animate === "function";
+    if (!canComposite) {
+      const start = performance.now();
+      return new Promise((resolve) => {
+        function tick(now) {
+          const t = Math.min(1, (now - start) / durationMs);
+          states.forEach((state) => paintFrame(state.el, frameFn(t, state)));
+          if (t < 1) {
+            requestAnimationFrame(tick);
+          } else {
+            states.forEach((state) => paintFrame(state.el, frameFn(1, state)));
+            resolve();
+          }
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    await Promise.all(
+      states.map((state) => {
+        const keyframes = [];
+        for (let i = 0; i <= MOTION_SAMPLES; i += 1) {
+          const t = i / MOTION_SAMPLES;
+          const frame = frameFn(t, state);
+          if (i === 0) {
+            state.el.style.zIndex = String(frame.z);
+          }
+          keyframes.push({ transform: transformFor(frame), offset: t });
+        }
+        const animation = state.el.animate(keyframes, {
+          duration: durationMs,
+          easing: "linear",
+          fill: "forwards"
+        });
+        state.animation = animation;
+        return animation.finished.catch(() => {});
+      })
+    );
+  }
+
+  function placeFixedProbe() {
+    const probe = document.createElement("div");
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.cssText =
+      "position:fixed;left:0;top:0;width:0;height:0;margin:0;border:0;padding:0;pointer-events:none;";
+    document.body.appendChild(probe);
+    return probe;
+  }
+
+  function shiftStates(states, dx, dy) {
+    if (Math.abs(dx) < 0.25 && Math.abs(dy) < 0.25) {
+      return;
+    }
+    states.forEach((state) => {
+      state.x += dx;
+      state.y += dy;
+      state.toX += dx;
+      state.toY += dy;
+      state.el.style.left = `${state.x}px`;
+      state.el.style.top = `${state.y}px`;
+    });
+  }
+
+  function alignFixedPositions(states) {
+    const probe = placeFixedProbe();
+    const origin = probe.getBoundingClientRect();
+    shiftStates(states, -origin.left, -origin.top);
+    return probe;
+  }
+
+  function followRack(rackEl, states, probe) {
+    const rackStart = rackEl.getBoundingClientRect();
+    const probeStart = probe.getBoundingClientRect();
+    let rackX = rackStart.left;
+    let rackY = rackStart.top;
+    let probeX = probeStart.left;
+    let probeY = probeStart.top;
+    const apply = () => {
+      const rack = rackEl.getBoundingClientRect();
+      const origin = probe.getBoundingClientRect();
+      const dx = rack.left - rackX - (origin.left - probeX);
+      const dy = rack.top - rackY - (origin.top - probeY);
+      rackX = rack.left;
+      rackY = rack.top;
+      probeX = origin.left;
+      probeY = origin.top;
+      shiftStates(states, dx, dy);
+    };
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", apply);
+    viewport?.addEventListener("scroll", apply);
+    window.addEventListener("resize", apply);
+    return () => {
+      viewport?.removeEventListener("resize", apply);
+      viewport?.removeEventListener("scroll", apply);
+      window.removeEventListener("resize", apply);
+      probe.remove();
+    };
+  }
+
+  function phoneLayout() {
+    return window.matchMedia("(max-width: 900px), (pointer: coarse)").matches;
   }
 
   async function runRecallAnimation(states) {
@@ -511,8 +616,14 @@
     pinTiles(rackEl, states);
     await new Promise((resolve) => requestAnimationFrame(resolve));
     refreshDestPositions(rackEl, states);
+    const probe = alignFixedPositions(states);
+    const stopFollow = phoneLayout() ? followRack(rackEl, states, probe) : () => probe.remove();
 
-    await animateStates(states, SHUFFLE_DURATION_MS, (t, state) => shuffleFrameAt(t, state));
+    try {
+      await animateStates(states, SHUFFLE_DURATION_MS, (t, state) => shuffleFrameAt(t, state));
+    } finally {
+      stopFollow();
+    }
 
     states.forEach((state) => {
       const frame = shuffleFrameAt(1, state);
