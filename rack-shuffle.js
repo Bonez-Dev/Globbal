@@ -350,6 +350,7 @@
   function pinTiles(rackEl, states) {
     const rackRect = rackEl.getBoundingClientRect();
     rackEl.style.minHeight = `${Math.max(rackRect.height, 44)}px`;
+    rackEl.style.zIndex = "8";
     rackEl.classList.add("rack-shuffling");
     states.forEach((state) => {
       state.typography = captureTileTypography(state.el);
@@ -370,6 +371,24 @@
       state.el.style.zIndex = "10000";
       state.el.style.transform = "translate3d(0px, 0px, 0) rotate(0deg) scale(1)";
       document.body.appendChild(state.el);
+    });
+  }
+
+  function attachTilesToRack(rackEl, states) {
+    const rackRect = rackEl.getBoundingClientRect();
+    const style = getComputedStyle(rackEl);
+    const originX = rackRect.left + (parseFloat(style.borderLeftWidth) || 0);
+    const originY = rackRect.top + (parseFloat(style.borderTopWidth) || 0);
+    states.forEach((state) => {
+      const current = state.el.getBoundingClientRect();
+      state.x = current.left - originX;
+      state.y = current.top - originY;
+      state.toX -= originX;
+      state.toY -= originY;
+      state.el.style.position = "absolute";
+      state.el.style.left = `${state.x}px`;
+      state.el.style.top = `${state.y}px`;
+      rackEl.appendChild(state.el);
     });
   }
 
@@ -443,70 +462,6 @@
         return animation.finished.catch(() => {});
       })
     );
-  }
-
-  function placeFixedProbe() {
-    const probe = document.createElement("div");
-    probe.setAttribute("aria-hidden", "true");
-    probe.style.cssText =
-      "position:fixed;left:0;top:0;width:0;height:0;margin:0;border:0;padding:0;pointer-events:none;";
-    document.body.appendChild(probe);
-    return probe;
-  }
-
-  function shiftStates(states, dx, dy) {
-    if (Math.abs(dx) < 0.25 && Math.abs(dy) < 0.25) {
-      return;
-    }
-    states.forEach((state) => {
-      state.x += dx;
-      state.y += dy;
-      state.toX += dx;
-      state.toY += dy;
-      state.el.style.left = `${state.x}px`;
-      state.el.style.top = `${state.y}px`;
-    });
-  }
-
-  function alignFixedPositions(states) {
-    const probe = placeFixedProbe();
-    const origin = probe.getBoundingClientRect();
-    shiftStates(states, -origin.left, -origin.top);
-    return probe;
-  }
-
-  function followRack(rackEl, states, probe) {
-    const rackStart = rackEl.getBoundingClientRect();
-    const probeStart = probe.getBoundingClientRect();
-    let rackX = rackStart.left;
-    let rackY = rackStart.top;
-    let probeX = probeStart.left;
-    let probeY = probeStart.top;
-    const apply = () => {
-      const rack = rackEl.getBoundingClientRect();
-      const origin = probe.getBoundingClientRect();
-      const dx = rack.left - rackX - (origin.left - probeX);
-      const dy = rack.top - rackY - (origin.top - probeY);
-      rackX = rack.left;
-      rackY = rack.top;
-      probeX = origin.left;
-      probeY = origin.top;
-      shiftStates(states, dx, dy);
-    };
-    const viewport = window.visualViewport;
-    viewport?.addEventListener("resize", apply);
-    viewport?.addEventListener("scroll", apply);
-    window.addEventListener("resize", apply);
-    return () => {
-      viewport?.removeEventListener("resize", apply);
-      viewport?.removeEventListener("scroll", apply);
-      window.removeEventListener("resize", apply);
-      probe.remove();
-    };
-  }
-
-  function phoneLayout() {
-    return window.matchMedia("(max-width: 900px), (pointer: coarse)").matches;
   }
 
   async function runRecallAnimation(states) {
@@ -616,14 +571,9 @@
     pinTiles(rackEl, states);
     await new Promise((resolve) => requestAnimationFrame(resolve));
     refreshDestPositions(rackEl, states);
-    const probe = alignFixedPositions(states);
-    const stopFollow = phoneLayout() ? followRack(rackEl, states, probe) : () => probe.remove();
+    attachTilesToRack(rackEl, states);
 
-    try {
-      await animateStates(states, SHUFFLE_DURATION_MS, (t, state) => shuffleFrameAt(t, state));
-    } finally {
-      stopFollow();
-    }
+    await animateStates(states, SHUFFLE_DURATION_MS, (t, state) => shuffleFrameAt(t, state));
 
     states.forEach((state) => {
       const frame = shuffleFrameAt(1, state);
@@ -634,6 +584,7 @@
     rackEl.classList.remove("rack-shuffling");
     rackEl.classList.remove("is-shuffle-prep");
     rackEl.style.minHeight = "";
+    rackEl.style.zIndex = "";
   }
 
   async function play(rackEl, options = {}) {
