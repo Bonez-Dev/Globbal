@@ -82,11 +82,11 @@
     return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
   }
 
-  const SHUFFLE_DURATION_MS = 520;
+  const SHUFFLE_DURATION_MS = 880;
   const RECALL_DURATION_MS = 320;
 
   function shuffleFrameAt(t, state) {
-    const jumpHeight = Math.max(26, state.h * 0.62);
+    const jumpHeight = Math.max(44, state.h * 1.05);
     const dx = state.toX - state.x;
     const dy = state.toY - state.y;
     const travel = easeInOutCubic(t);
