@@ -100,7 +100,7 @@
     const dx = state.toX - state.x;
     const dy = state.toY - state.y;
     const travel = shuffleSteady ? t : easeInOutSine(t);
-    const arc = shuffleSteady ? (t < 0.5 ? t * 2 : (1 - t) * 2) : Math.sin(Math.PI * travel);
+    const arc = Math.sin(Math.PI * (shuffleSteady ? t : travel));
     const rotMax = Math.max(-7, Math.min(7, (state.srcSlot - state.destSlot) * 0.55));
     return {
       tx: dx * travel,
