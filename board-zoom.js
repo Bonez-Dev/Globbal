@@ -1,16 +1,10 @@
 /**
  * Board viewport: pinch-zoom anytime, Ctrl+scroll zoom, and pan while zoomed.
- * Dragging a tile over the board temporarily zooms under the ghost (WWF-style).
+ * The board stays still while a tile is carried, then zooms onto the cell
+ * after the tile is placed. Pinch zooms back out.
  */
 (function boardZoom() {
   const PLACEMENT_ZOOM_SCALE = 1.88;
-  const DRAG_FOCUS_SCALE = 1.78;
-  const DRAG_FOCUS_SCALE_LERP = 0.24;
-  const DRAG_FOCUS_SCALE_LERP_COARSE = 0.46;
-  const DRAG_FOCUS_EDGE_PX = 52;
-  const DRAG_FOCUS_EDGE_PAN_PX = 9;
-  const DRAG_FOCUS_EDGE_PAN_PX_COARSE = 5;
-  const DRAG_FOCUS_EDGE_PAN_BLEND = 0.42;
   const MIN_SCALE = 1;
   const MAX_SCALE = 2.4;
   const PLACEMENT_ANIM_MS = 280;
@@ -37,6 +31,8 @@
     dropHoverCell: null,
     dragFocusRafId: null,
     dragFocusPending: null,
+    queuedPlacement: null,
+    placementZoomToken: null,
     fitButton: null,
     lastTapAt: 0,
     lastTapX: 0,
@@ -48,17 +44,6 @@
 
   const VIEWPORT_LOCK =
     "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover";
-
-  function isCoarsePointer() {
-    try {
-      return (
-        window.matchMedia("(pointer: coarse)").matches ||
-        window.matchMedia("(hover: none)").matches
-      );
-    } catch {
-      return false;
-    }
-  }
 
   function cancelAnim() {
     if (state.animFrameId != null) {
@@ -822,54 +807,17 @@
       return;
     }
 
+    // Highlight the cell under the tile. The board itself stays put until placement.
     state.dragFocusPaused = false;
-    cancelAnim();
-
-    const wrapRect = state.wrap.getBoundingClientRect();
-    const snapshot = state.dragFocusSnapshot || {
-      scale: 1,
-      translateX: 0,
-      translateY: 0
-    };
-    const targetScale = clamp(
-      Math.max(DRAG_FOCUS_SCALE, snapshot.scale),
-      MIN_SCALE,
-      MAX_SCALE
-    );
-    const coarse = isCoarsePointer();
-    const lerp = coarse ? DRAG_FOCUS_SCALE_LERP_COARSE : DRAG_FOCUS_SCALE_LERP;
-    const edgePan = coarse ? DRAG_FOCUS_EDGE_PAN_PX_COARSE : DRAG_FOCUS_EDGE_PAN_PX;
-
-    // Zoom under the finger so the cell about to receive the tile stays readable.
-    const local = screenPointToStageLocal(clientX, clientY);
-    const point = wrapPointFromClient(clientX, clientY);
-    const scaleDelta = targetScale - state.scale;
-    const nextScale =
-      Math.abs(scaleDelta) <= 0.012
-        ? targetScale
-        : state.scale + scaleDelta * lerp;
-    setTransformAtPoint(nextScale, point.x, point.y, local.x, local.y);
-
-    // Near the viewport edge, nudge the board so far cells stay reachable while zoomed.
-    let panX = 0;
-    let panY = 0;
-    if (clientX < wrapRect.left + DRAG_FOCUS_EDGE_PX) {
-      panX = edgePan;
-    } else if (clientX > wrapRect.right - DRAG_FOCUS_EDGE_PX) {
-      panX = -edgePan;
-    }
-    if (clientY < wrapRect.top + DRAG_FOCUS_EDGE_PX) {
-      panY = edgePan;
-    } else if (clientY > wrapRect.bottom - DRAG_FOCUS_EDGE_PX) {
-      panY = -edgePan;
-    }
-    if (panX || panY) {
-      state.translateX += panX * DRAG_FOCUS_EDGE_PAN_BLEND;
-      state.translateY += panY * DRAG_FOCUS_EDGE_PAN_BLEND;
-      applyTransform(false);
-    }
-
     updateDropHover(clientX, clientY);
+  }
+
+  function placementZoomInProgress() {
+    return (
+      state.placementZoomToken != null &&
+      state.placementZoomToken === state.animToken &&
+      state.animFrameId != null
+    );
   }
 
   function endDragFocus({ restore = false } = {}) {
@@ -879,6 +827,13 @@
     }
     state.dragFocusPending = null;
     if (!state.dragFocusActive) {
+      clearDropHover();
+      return;
+    }
+    if (placementZoomInProgress()) {
+      state.dragFocusActive = false;
+      state.dragFocusPaused = false;
+      state.dragFocusSnapshot = null;
       clearDropHover();
       return;
     }
@@ -924,6 +879,8 @@
     state.userOverridden = false;
     state.placementActive = false;
     state.lastPlacementTiles = [];
+    state.queuedPlacement = null;
+    state.placementZoomToken = null;
     state.gesture = null;
     state.suppressClick = false;
     state.wrap?.classList.remove("board-wrap-panning");
@@ -937,8 +894,26 @@
     applyTransform(false);
   }
 
+  function beginPlacementZoom(row, col) {
+    const boardEl = state.lastBoardEl || document.querySelector(".board");
+    const focal = getPlacementFocal(boardEl, [{ row, col }]);
+    if (!focal) {
+      return;
+    }
+    const scale = clamp(Math.max(state.scale, PLACEMENT_ZOOM_SCALE), MIN_SCALE, MAX_SCALE);
+    state.userOverridden = true;
+    setTransformForFocal(focal, scale, true);
+    state.placementZoomToken = state.animToken;
+  }
+
+  function queuePlacementZoom(row, col) {
+    if (!Number.isInteger(row) || !Number.isInteger(col)) {
+      return;
+    }
+    state.queuedPlacement = { row, col };
+  }
+
   function syncFromTiles(tiles, boardEl) {
-    // Placement no longer moves the camera; players zoom/pan manually.
     if (boardEl) {
       state.lastBoardEl = boardEl;
     }
@@ -946,6 +921,11 @@
       ? tiles.map(({ row, col }) => ({ row, col }))
       : [];
     state.placementActive = state.lastPlacementTiles.length > 0;
+    const queued = state.queuedPlacement;
+    state.queuedPlacement = null;
+    if (queued) {
+      beginPlacementZoom(queued.row, queued.col);
+    }
   }
 
   function startPinchGesture(event) {
@@ -1259,6 +1239,7 @@
     updateDragFocus,
     pauseDragFocus,
     endDragFocus,
+    queuePlacementZoom,
     emptyCellAtClient
   };
 

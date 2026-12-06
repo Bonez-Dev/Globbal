@@ -1920,6 +1920,7 @@ async function placeOnlineRackTile(row, col, rackIndex) {
     return;
   }
   selectedRackIndex = null;
+  window.GlobbleBoardZoom?.queuePlacementZoom?.(row, col);
   renderAll();
   if (fromRect && window.GlobbleRackReturn?.animateBoardPlacement) {
     const placedTile = gameState.board?.[row]?.[col]?.tile;
@@ -1953,6 +1954,7 @@ function moveOnlineTurnTile(targetRow, targetCol, sourceRow, sourceCol) {
   if (!applyOptimisticMoveTile(targetRow, targetCol, sourceRow, sourceCol)) {
     return;
   }
+  window.GlobbleBoardZoom?.queuePlacementZoom?.(targetRow, targetCol);
   renderAll();
   if (fromRect && movedTile && window.GlobbleRackReturn?.animateBoardPlacement) {
     void window.GlobbleRackReturn.animateBoardPlacement({

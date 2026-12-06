@@ -1468,6 +1468,7 @@ async function placeRackTile(row, col, rackIndex) {
   selectedRackIndex = null;
   board[row][col].tile = tile;
   turnPlacedTiles.push({ row, col, tile, rackIndex });
+  window.GlobbleBoardZoom?.queuePlacementZoom?.(row, col);
   render();
   if (fromRect && window.GlobbleRackReturn?.animateBoardPlacement) {
     await window.GlobbleRackReturn.animateBoardPlacement({
@@ -1502,6 +1503,7 @@ function moveTurnTile(targetRow, targetCol, sourceRow, sourceCol) {
     turnPlacedTiles[turnIdx].col = targetCol;
   }
 
+  window.GlobbleBoardZoom?.queuePlacementZoom?.(targetRow, targetCol);
   render();
   if (fromRect && window.GlobbleRackReturn?.animateBoardPlacement) {
     void window.GlobbleRackReturn.animateBoardPlacement({
