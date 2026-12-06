@@ -359,19 +359,26 @@
     });
   }
 
-  function pinTiles(rackEl, states) {
+  function placeTilesOnRack(rackEl, states) {
     const rackRect = rackEl.getBoundingClientRect();
+    const style = getComputedStyle(rackEl);
+    const originX = rackRect.left + (parseFloat(style.borderLeftWidth) || 0);
+    const originY = rackRect.top + (parseFloat(style.borderTopWidth) || 0);
     rackEl.style.minHeight = `${Math.max(rackRect.height, 44)}px`;
     rackEl.style.zIndex = "8";
     rackEl.classList.add("rack-shuffling");
     states.forEach((state) => {
       state.typography = captureTileTypography(state.el);
+      state.x -= originX;
+      state.y -= originY;
+      state.toX -= originX;
+      state.toY -= originY;
       state.el.classList.add("tile-shuffle-active");
       state.el.classList.remove("tile-deal-in");
       state.el.style.removeProperty("animation-delay");
       state.el.style.setProperty("animation", "none", "important");
       applyFrozenTypography(state.el, state.typography);
-      state.el.style.position = "fixed";
+      state.el.style.position = "absolute";
       state.el.style.left = `${state.x}px`;
       state.el.style.top = `${state.y}px`;
       state.el.style.width = `${state.w}px`;
@@ -385,24 +392,6 @@
       state.el.style.backfaceVisibility = "hidden";
       state.el.style.zIndex = "10000";
       state.el.style.transform = "translate3d(0px, 0px, 0) rotate(0deg) scale(1)";
-      document.body.appendChild(state.el);
-    });
-  }
-
-  function attachTilesToRack(rackEl, states) {
-    const rackRect = rackEl.getBoundingClientRect();
-    const style = getComputedStyle(rackEl);
-    const originX = rackRect.left + (parseFloat(style.borderLeftWidth) || 0);
-    const originY = rackRect.top + (parseFloat(style.borderTopWidth) || 0);
-    states.forEach((state) => {
-      const current = state.el.getBoundingClientRect();
-      state.x = current.left - originX;
-      state.y = current.top - originY;
-      state.toX -= originX;
-      state.toY -= originY;
-      state.el.style.position = "absolute";
-      state.el.style.left = `${state.x}px`;
-      state.el.style.top = `${state.y}px`;
       rackEl.appendChild(state.el);
     });
   }
@@ -429,8 +418,11 @@
 
   async function animateStates(states, durationMs, frameFn) {
     states.forEach((state) => {
-      state.el.style.zIndex = String(frameFn(0, state).z);
+      const frame = frameFn(0, state);
+      state.el.style.zIndex = String(frame.z);
+      paintFrame(state.el, frame);
     });
+    await new Promise((resolve) => requestAnimationFrame(resolve));
     const start = performance.now();
     return new Promise((resolve) => {
       function tick(now) {
@@ -551,10 +543,7 @@
       return;
     }
 
-    pinTiles(rackEl, states);
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    refreshDestPositions(rackEl, states);
-    attachTilesToRack(rackEl, states);
+    placeTilesOnRack(rackEl, states);
     shuffleSteady = phoneShuffle();
     const duration = shuffleSteady ? PHONE_SHUFFLE_DURATION_MS : SHUFFLE_DURATION_MS;
 
