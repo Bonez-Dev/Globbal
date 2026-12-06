@@ -410,67 +410,35 @@
     });
   }
 
-  const MOTION_SAMPLES = 48;
-
-  function transformFor(frame) {
-    return `translate3d(${frame.tx.toFixed(2)}px, ${frame.ty.toFixed(2)}px, 0) rotate(${frame.rot.toFixed(2)}deg) scale(${frame.scale.toFixed(4)})`;
-  }
-
   function finishMotion(el) {
     const animations = el.getAnimations?.() || [];
     animations.forEach((animation) => {
-      try {
-        animation.commitStyles();
-      } catch {
-        // The finished pose is already the inline transform when commit is unavailable.
-      }
       animation.cancel();
     });
   }
 
   function paintFrame(el, frame) {
-    applyTransform(el, frame.tx, frame.ty, frame.rot, frame.scale, frame.z);
+    el.style.transform = `translate3d(${frame.tx}px, ${frame.ty}px, 0) rotate(${frame.rot}deg) scale(${frame.scale})`;
   }
 
   async function animateStates(states, durationMs, frameFn) {
-    const canComposite = typeof states[0]?.el.animate === "function";
-    if (!canComposite) {
-      const start = performance.now();
-      return new Promise((resolve) => {
-        function tick(now) {
-          const t = Math.min(1, (now - start) / durationMs);
-          states.forEach((state) => paintFrame(state.el, frameFn(t, state)));
-          if (t < 1) {
-            requestAnimationFrame(tick);
-          } else {
-            states.forEach((state) => paintFrame(state.el, frameFn(1, state)));
-            resolve();
-          }
+    states.forEach((state) => {
+      state.el.style.zIndex = String(frameFn(0, state).z);
+    });
+    const start = performance.now();
+    return new Promise((resolve) => {
+      function tick(now) {
+        const t = Math.min(1, (now - start) / durationMs);
+        states.forEach((state) => paintFrame(state.el, frameFn(t, state)));
+        if (t < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          states.forEach((state) => paintFrame(state.el, frameFn(1, state)));
+          resolve();
         }
-        requestAnimationFrame(tick);
-      });
-    }
-
-    await Promise.all(
-      states.map((state) => {
-        const keyframes = [];
-        for (let i = 0; i <= MOTION_SAMPLES; i += 1) {
-          const t = i / MOTION_SAMPLES;
-          const frame = frameFn(t, state);
-          if (i === 0) {
-            state.el.style.zIndex = String(frame.z);
-          }
-          keyframes.push({ transform: transformFor(frame), offset: t });
-        }
-        const animation = state.el.animate(keyframes, {
-          duration: durationMs,
-          easing: "linear",
-          fill: "forwards"
-        });
-        state.animation = animation;
-        return animation.finished.catch(() => {});
-      })
-    );
+      }
+      requestAnimationFrame(tick);
+    });
   }
 
   async function runRecallAnimation(states) {
