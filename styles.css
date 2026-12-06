@@ -180,7 +180,7 @@ html:has(.gameplay-body) {
 
 /* Full-screen gameplay: board + rack focus */
 .gameplay-body {
-  height: 100dvh;
+  height: 100svh;
   overflow: hidden;
   background: #000;
   background-image: none;
@@ -310,7 +310,7 @@ html:has(.gameplay-body) {
 
 .play-stage {
   width: 100%;
-  height: 100dvh;
+  height: 100svh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -325,14 +325,14 @@ html:has(.gameplay-body) {
   gap: 6px;
   width: 100%;
   max-width: 100%;
-  height: calc(100dvh - 8px);
-  max-height: calc(100dvh - 8px);
+  height: calc(100svh - 8px);
+  max-height: calc(100svh - 8px);
   padding: 0;
   --play-width: min(
     calc(100vw - 16px),
     calc(
       (
-        100dvh
+        100svh
         - var(--rack-band)
         - var(--controls-rack-band)
         - var(--play-brand-band)
@@ -2802,6 +2802,7 @@ body.wiki-reveal-open .play-layout {
 .rack.rack-shuffling .tile,
 .rack.rack-shuffling .tile-shuffle-active,
 body > .tile.tile-shuffle-active {
+  animation: none !important;
   transition: none !important;
 }
 

@@ -38,7 +38,7 @@
 }
 
 .gameplay-body {
-  height: 100dvh;
+  height: 100svh;
   overflow: hidden;
   background: #000;
 }
@@ -78,7 +78,7 @@
     100vw,
     calc(
       (
-        100dvh
+        100svh
         - env(safe-area-inset-top, 0px)
         - env(safe-area-inset-bottom, 0px)
         - var(--controls-rack-band)
@@ -619,7 +619,7 @@ html.globble-wide-touch {
   --fold-sidebar-w: min(9.5rem, 24vw);
   --fold-stack-ref: min(
     calc(100vw - max(16px, env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px) + 8px)),
-    max(520px, min(920px, calc(100dvh * 0.58)))
+    max(520px, min(920px, calc(100svh * 0.58)))
   );
   --rack-band: calc(
     2 * ((var(--fold-stack-ref) - 2 * var(--rack-pad) - (var(--rack-cols) - 1) * var(--rack-gap)) / var(--rack-cols))
@@ -649,7 +649,7 @@ html.globble-wide-touch .play-layout {
     var(--fold-stack-ref),
     calc(
       (
-        100dvh
+        100svh
         - env(safe-area-inset-top, 0px)
         - env(safe-area-inset-bottom, 0px)
         - var(--controls-rack-band)
@@ -733,7 +733,7 @@ html.globble-wide-touch.globble-fold-sidebar {
     ),
     max(
       520px,
-      min(920px, calc((100dvh - var(--play-brand-band) - var(--game-stats-tray-band) - 8rem) * 15 / 19))
+      min(920px, calc((100svh - var(--play-brand-band) - var(--game-stats-tray-band) - 8rem) * 15 / 19))
     )
   );
   --rack-band: calc(
@@ -752,7 +752,7 @@ html.globble-wide-touch.globble-fold-sidebar .play-layout {
     var(--fold-stack-ref),
     calc(
       (
-        100dvh
+        100svh
         - env(safe-area-inset-top, 0px)
         - env(safe-area-inset-bottom, 0px)
         - var(--play-brand-band)

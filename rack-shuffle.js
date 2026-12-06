@@ -345,6 +345,8 @@
     el.style.willChange = "";
     el.style.transformOrigin = "";
     el.style.removeProperty("transition");
+    el.style.removeProperty("animation");
+    el.style.removeProperty("animation-delay");
     el.style.fontSize = "";
     el.querySelectorAll("span").forEach((span) => {
       span.style.fontSize = "";
@@ -359,6 +361,9 @@
     states.forEach((state) => {
       state.typography = captureTileTypography(state.el);
       state.el.classList.add("tile-shuffle-active");
+      state.el.classList.remove("tile-deal-in");
+      state.el.style.removeProperty("animation-delay");
+      state.el.style.setProperty("animation", "none", "important");
       applyFrozenTypography(state.el, state.typography);
       state.el.style.position = "fixed";
       state.el.style.left = `${state.x}px`;
