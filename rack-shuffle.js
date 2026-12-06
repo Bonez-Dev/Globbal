@@ -388,9 +388,7 @@
       state.el.style.pointerEvents = "none";
       state.el.style.transformOrigin = "center center";
       state.el.style.setProperty("transition", "none", "important");
-      state.el.style.willChange = "transform";
-      state.el.style.backfaceVisibility = "hidden";
-      state.el.style.zIndex = "10000";
+      state.el.style.zIndex = String(100 + state.destSlot);
       state.el.style.transform = "translate3d(0px, 0px, 0) rotate(0deg) scale(1)";
       rackEl.appendChild(state.el);
     });
@@ -416,17 +414,29 @@
     el.style.transform = `translate3d(${frame.tx}px, ${frame.ty}px, 0) rotate(${frame.rot}deg) scale(${frame.scale})`;
   }
 
-  async function animateStates(states, durationMs, frameFn) {
-    states.forEach((state) => {
-      const frame = frameFn(0, state);
-      state.el.style.zIndex = String(frame.z);
-      paintFrame(state.el, frame);
-    });
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    const start = performance.now();
+  function animateStates(states, durationMs, frameFn) {
+    const placedAt = performance.now();
     return new Promise((resolve) => {
+      let lastNow = 0;
+      let elapsed = 0;
+      let guardGap = true;
       function tick(now) {
-        const t = Math.min(1, (now - start) / durationMs);
+        if (!lastNow) {
+          const gap = now - placedAt;
+          elapsed = gap > 0 && gap <= 18 ? gap : 8;
+        } else {
+          const gap = now - lastNow;
+          if (guardGap && gap > 28) {
+            elapsed += 16;
+          } else {
+            elapsed += gap;
+          }
+        }
+        lastNow = now;
+        if (elapsed > 48) {
+          guardGap = false;
+        }
+        const t = Math.min(1, elapsed / durationMs);
         states.forEach((state) => paintFrame(state.el, frameFn(t, state)));
         if (t < 1) {
           requestAnimationFrame(tick);

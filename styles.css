@@ -2828,7 +2828,6 @@ body > .tile.tile-shuffle-active {
     0 -1px 4px rgba(68, 50, 32, 0.14) inset,
     2px 6px 14px rgba(42, 26, 15, 0.28),
     4px 12px 24px rgba(42, 26, 15, 0.22);
-  will-change: transform;
 }
 
 .rack.rack-shuffling .tile-shuffle-active {
