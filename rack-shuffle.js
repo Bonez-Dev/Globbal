@@ -86,8 +86,8 @@
     return (1 - Math.cos(Math.PI * t)) / 2;
   }
 
-  const SHUFFLE_DURATION_MS = 720;
-  const PHONE_SHUFFLE_DURATION_MS = 1200;
+  const SHUFFLE_DURATION_MS = 600;
+  const PHONE_SHUFFLE_DURATION_MS = 860;
   const RECALL_DURATION_MS = 320;
   let shuffleSteady = false;
 
@@ -96,7 +96,7 @@
   }
 
   function shuffleFrameAt(t, state) {
-    const jumpHeight = Math.max(60, state.h * 1.35);
+    const jumpHeight = Math.max(132, state.h * 3);
     const dx = state.toX - state.x;
     const dy = state.toY - state.y;
     const travel = shuffleSteady ? t : easeInOutSine(t);
@@ -365,8 +365,15 @@
     const originX = rackRect.left + (parseFloat(style.borderLeftWidth) || 0);
     const originY = rackRect.top + (parseFloat(style.borderTopWidth) || 0);
     rackEl.style.minHeight = `${Math.max(rackRect.height, 44)}px`;
-    rackEl.style.zIndex = "8";
+    rackEl.style.zIndex = "40";
     rackEl.classList.add("rack-shuffling");
+    const panel = rackEl.closest(".rack-panel");
+    if (panel) {
+      panel.dataset.shuffleLift = "1";
+      panel.style.position = "relative";
+      panel.style.zIndex = "40";
+      panel.style.overflow = "visible";
+    }
     states.forEach((state) => {
       state.typography = captureTileTypography(state.el);
       state.x -= originX;
@@ -569,6 +576,13 @@
     rackEl.classList.remove("is-shuffle-prep");
     rackEl.style.minHeight = "";
     rackEl.style.zIndex = "";
+    const panel = rackEl.closest(".rack-panel");
+    if (panel?.dataset.shuffleLift) {
+      panel.style.position = "";
+      panel.style.zIndex = "";
+      panel.style.overflow = "";
+      delete panel.dataset.shuffleLift;
+    }
   }
 
   async function play(rackEl, options = {}) {
