@@ -86,8 +86,8 @@
     return (1 - Math.cos(Math.PI * t)) / 2;
   }
 
-  const SHUFFLE_DURATION_MS = 880;
-  const PHONE_SHUFFLE_DURATION_MS = 1500;
+  const SHUFFLE_DURATION_MS = 720;
+  const PHONE_SHUFFLE_DURATION_MS = 1200;
   const RECALL_DURATION_MS = 320;
   let shuffleSteady = false;
 
@@ -96,7 +96,7 @@
   }
 
   function shuffleFrameAt(t, state) {
-    const jumpHeight = Math.max(44, state.h * 1.05);
+    const jumpHeight = Math.max(60, state.h * 1.35);
     const dx = state.toX - state.x;
     const dy = state.toY - state.y;
     const travel = shuffleSteady ? t : easeInOutSine(t);
