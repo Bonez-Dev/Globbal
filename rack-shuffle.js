@@ -82,6 +82,10 @@
     return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
   }
 
+  function easeInOutSine(t) {
+    return (1 - Math.cos(Math.PI * t)) / 2;
+  }
+
   const SHUFFLE_DURATION_MS = 880;
   const RECALL_DURATION_MS = 320;
 
@@ -89,8 +93,8 @@
     const jumpHeight = Math.max(44, state.h * 1.05);
     const dx = state.toX - state.x;
     const dy = state.toY - state.y;
-    const travel = easeInOutCubic(t);
-    const arc = Math.sin(Math.PI * t);
+    const travel = easeInOutSine(t);
+    const arc = Math.sin(Math.PI * travel);
     const rotMax = Math.max(-7, Math.min(7, (state.srcSlot - state.destSlot) * 0.55));
     return {
       tx: dx * travel,
@@ -340,7 +344,7 @@
     el.style.zIndex = "";
     el.style.willChange = "";
     el.style.transformOrigin = "";
-    el.style.transition = "";
+    el.style.removeProperty("transition");
     el.style.fontSize = "";
     el.querySelectorAll("span").forEach((span) => {
       span.style.fontSize = "";
@@ -365,7 +369,7 @@
       state.el.style.boxSizing = "border-box";
       state.el.style.pointerEvents = "none";
       state.el.style.transformOrigin = "center center";
-      state.el.style.transition = "none";
+      state.el.style.setProperty("transition", "none", "important");
       state.el.style.willChange = "transform";
       state.el.style.backfaceVisibility = "hidden";
       state.el.style.zIndex = "10000";
