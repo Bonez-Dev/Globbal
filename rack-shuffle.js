@@ -87,14 +87,20 @@
   }
 
   const SHUFFLE_DURATION_MS = 880;
+  const PHONE_SHUFFLE_DURATION_MS = 1500;
   const RECALL_DURATION_MS = 320;
+  let shuffleSteady = false;
+
+  function phoneShuffle() {
+    return window.matchMedia("(max-width: 800px)").matches;
+  }
 
   function shuffleFrameAt(t, state) {
     const jumpHeight = Math.max(44, state.h * 1.05);
     const dx = state.toX - state.x;
     const dy = state.toY - state.y;
-    const travel = easeInOutSine(t);
-    const arc = Math.sin(Math.PI * travel);
+    const travel = shuffleSteady ? t : easeInOutSine(t);
+    const arc = shuffleSteady ? (t < 0.5 ? t * 2 : (1 - t) * 2) : Math.sin(Math.PI * travel);
     const rotMax = Math.max(-7, Math.min(7, (state.srcSlot - state.destSlot) * 0.55));
     return {
       tx: dx * travel,
@@ -549,8 +555,10 @@
     await new Promise((resolve) => requestAnimationFrame(resolve));
     refreshDestPositions(rackEl, states);
     attachTilesToRack(rackEl, states);
+    shuffleSteady = phoneShuffle();
+    const duration = shuffleSteady ? PHONE_SHUFFLE_DURATION_MS : SHUFFLE_DURATION_MS;
 
-    await animateStates(states, SHUFFLE_DURATION_MS, (t, state) => shuffleFrameAt(t, state));
+    await animateStates(states, duration, (t, state) => shuffleFrameAt(t, state));
 
     states.forEach((state) => {
       const frame = shuffleFrameAt(1, state);
