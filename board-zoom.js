@@ -322,9 +322,9 @@
     state.fitButton.hidden = !show;
     document.documentElement.classList.toggle("board-page-zoomed", pageZoomed());
     const vv = window.visualViewport;
-    const viewW = vv?.width || window.innerWidth;
-    const top = (vv?.offsetTop || 0) + 10;
-    const left = (vv?.offsetLeft || 0) + Math.max(8, viewW - 140);
+    const wrapRect = state.wrap?.getBoundingClientRect();
+    const left = wrapRect && wrapRect.width > 8 ? wrapRect.left + 8 : (vv?.offsetLeft || 0) + 8;
+    const top = wrapRect && wrapRect.height > 8 ? wrapRect.top + 8 : (vv?.offsetTop || 0) + 8;
     state.fitButton.style.transform = `translate(${left}px, ${top}px)`;
   }
 

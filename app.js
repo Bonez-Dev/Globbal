@@ -925,8 +925,9 @@ function schedulePlayableWordCount() {
     return;
   }
 
-  // Freeze count for the turn once tiles leave the rack; refresh after submit.
-  if (turnPlacedTiles.length > 0) {
+  // Freeze the count once tiles leave the rack, but a dictionary return reloads
+  // the page with an empty label. Fill it instead of leaving the button blank.
+  if (turnPlacedTiles.length > 0 && playableWordsCountEl.textContent) {
     return;
   }
 
@@ -2081,7 +2082,8 @@ function capturePracticeSnapshot() {
       tile: cloneTile(tile)
     })),
     totalSubmitCount,
-    messageText: messageEl?.textContent || ""
+    messageText: messageEl?.textContent || "",
+    playableWordsText: playableWordsCountEl?.textContent || ""
   };
 }
 
@@ -2117,6 +2119,10 @@ function restorePracticeSnapshot(snapshot) {
   rackReturnAnimating = false;
   window.GlobblePendingWordGlow?.resetGlowState();
   setMessage(snapshot.messageText || "");
+  const savedWords = snapshot.playableWordsText || "";
+  if (playableWordsCountEl && savedWords && !savedWords.startsWith("…")) {
+    playableWordsCountEl.textContent = savedWords;
+  }
   render();
 }
 

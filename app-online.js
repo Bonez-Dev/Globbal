@@ -1346,8 +1346,9 @@ function schedulePlayableWordCount() {
     return;
   }
 
-  // Freeze count for the turn once tiles leave the rack; refresh after submit/recall.
-  if ((gameState.pendingPlacements || []).length > 0) {
+  // Freeze the count once tiles leave the rack. A reload mid-turn starts with an
+  // empty label, so count again instead of leaving the button blank.
+  if ((gameState.pendingPlacements || []).length > 0 && playableWordsCountEl.textContent) {
     return;
   }
 
