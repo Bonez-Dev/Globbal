@@ -895,6 +895,13 @@
   }
 
   function beginPlacementZoom(row, col) {
+    const alreadyZoomed =
+      state.scale > 1.02 ||
+      Math.abs(state.translateX) > 1 ||
+      Math.abs(state.translateY) > 1;
+    if (alreadyZoomed) {
+      return;
+    }
     const boardEl = state.lastBoardEl || document.querySelector(".board");
     const focal = getPlacementFocal(boardEl, [{ row, col }]);
     if (!focal) {
